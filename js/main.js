@@ -150,7 +150,7 @@ function camera(){
 // ---------- input ----------
 // no scrolling: the wheel and swipes do nothing; move by clicking the markers, the dots or the back button
 addEventListener("wheel", e => e.preventDefault(), { passive: false });
-addEventListener("keydown", e => { if (e.key === "Escape" && cur >= 2) go(1); });
+addEventListener("keydown", e => { if (e.key === "Escape" && cur >= 1) go(cur === 1 ? 0 : 1); });
 const DOTS = [0, 1, 3, 2];   // dot order: road, city, office, home
 dots.forEach((d, i) => d.addEventListener("click", e => { e.stopPropagation(); go(DOTS[i]); }));
 let mx = 0, my = 0, smx = 0, smy = 0, px = -1, py = -1;
@@ -327,7 +327,8 @@ const wave = document.getElementById("wave"), wctx = wave.getContext("2d");
 document.getElementById("date").textContent = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
 let officeShown = false, monShown = false, arriveAt = 0, welcomeT = 0;
 const welcome = document.getElementById("welcome"), backBtn = document.getElementById("back");
-backBtn.addEventListener("click", e => { e.stopPropagation(); go(1); });
+const backLbl = document.getElementById("backLbl");
+backBtn.addEventListener("click", e => { e.stopPropagation(); go(cur === 1 ? 0 : 1); });
 function placeOffice(c, time){
   const v = sceneView(c, 3);
   if (!v) { mon.style.opacity = 0; plate.style.opacity = 0; mon.classList.remove("on"); officeShown = false; return; }
@@ -416,7 +417,8 @@ function frame(now){
   dots.forEach((d, i) => d.classList.toggle("on", DOTS[i] === sc));
   hint.style.opacity = !c.moving && cur === 0 ? 1 : 0;
   credit.style.opacity = !c.moving && cur >= 2 ? 1 : 0;
-  backBtn.classList.toggle("on", !c.moving && cur >= 2);
+  backBtn.classList.toggle("on", !c.moving && cur >= 1);
+  { const l = cur === 1 ? "Road" : "City"; if (backLbl.textContent !== l) { backLbl.textContent = l; backBtn.setAttribute("aria-label", "Back to the " + l.toLowerCase()); } }
   requestAnimationFrame(frame);
 }
 
