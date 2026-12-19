@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeonghun Seo</title>
+<meta name="description" content="Jeonghun Seo. Studying how a computer works, from physics to AI.">
+<meta name="theme-color" content="#05070d">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jeonghun Seo">
+<meta property="og:description" content="How a computer works, from physics to AI.">
+<meta property="og:url" content="https://usernamespace301.github.io/">
+<meta property="og:image" content="https://usernamespace301.github.io/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css?v=1797704512">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="fx"></canvas>
+    <div id="holo" aria-label="menu">
+      <div id="panel">
+        <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+        <div id="ptop" class="mono"><span>HOME / 2027</span><span id="clock">--:--</span></div>
+        <ul id="menu" class="mono">
+          <li><button data-k="about">About</button></li>
+          <li><button data-k="now">Now</button></li>
+          <li><button data-k="notes">Notes</button></li>
+          <li><button data-k="contact">Contact</button></li>
+        </ul>
+        <div id="view" class="mono"></div>
+      </div>
+    </div>
+    <div id="name" class="mono">Jeonghun Seo</div>
+    <button id="back" class="mono" aria-label="Back to the city"><span>&larr;</span> City</button>
+    <div id="welcome">Welcome to my Office</div>
+    <div id="idx" class="mono"><b id="idxn">01</b> / 04</div>
+    <div id="mon" class="mono">
+      <div class="scr" id="scrT"><div class="in">
+        <div class="lbl">JEONGHUN SEO</div>
+        <div class="big">How a computer works,<br>from physics to AI.</div>
+        <div class="lbl dim" id="date">--</div>
+      </div></div>
+      <div class="scr" id="scrL"><div class="in">
+        <div class="lbl">STACK</div>
+        <ol id="stack"></ol>
+      </div></div>
+      <div class="scr" id="scrC"><div class="in">
+        <div class="lbl">WORK</div>
+        <div class="it"><b>Computer, from physics to AI</b><span>A 172-part series, layer by layer.</span><em>IN PROGRESS</em></div>
+        <div class="it"><b>Textbook factory</b><span>A Claude Code plugin that writes textbooks.</span><em>PLANNED</em></div>
+        <div class="it"><b>Agentic chip optimization</b><span>An agent that tunes a small chip.</span><em>PLANNED</em></div>
+      </div></div>
+      <div class="scr" id="scrR"><div class="in">
+        <div class="lbl">CONTACT</div>
+        <a href="https://github.com/Usernamespace301" target="_blank" rel="noopener">github / Usernamespace301</a>
+        <div class="lbl dim" style="margin-top:auto">SIGNAL</div>
+        <canvas id="wave"></canvas>
+      </div></div>
+    </div>
+    <div id="plate">JEONGHUN SEO</div>
+    <div id="tip" class="mono"></div>
+    <nav id="dots" aria-label="scenes"><button aria-label="Road"></button><button aria-label="City"></button><button aria-label="Office"></button><button aria-label="Home"></button></nav>
+    <div id="hint" class="mono">click the city<i></i></div>
+    <div id="credit" class="mono">Created by Jeonghun Seo &amp; Claude</div>
+    <div id="lock" role="dialog" aria-modal="true" aria-label="Home is locked">
+      <form id="lockForm" class="mono" autocomplete="off">
+        <button type="button" id="lockClose" aria-label="Close">&times;</button>
+        <div class="lt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>HOME</div>
+        <p>Private. Residents only.</p>
+        <input id="lockPw" type="password" placeholder="password" aria-label="Password" autocomplete="current-password">
+        <button type="submit" id="lockGo">Enter</button>
+        <div id="lockMsg" aria-live="polite"></div>
+      </form>
+    </div>
+    <div id="cover"><div id="loader">LOADING<b id="loadPct">000</b></div></div>
+  </div>
+<script src="js/main.js?v=1797704512"></script>
+</body>
+</html>

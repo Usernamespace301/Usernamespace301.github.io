@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Home lock tool</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #05070d; color: #e6f4fb; font: 15px/1.6 "Inter", "Helvetica Neue", Arial, sans-serif; display: flex; justify-content: center; padding: 48px 20px; }
+  main { width: min(560px, 100%); }
+  h1 { font-weight: 400; font-size: 22px; letter-spacing: .04em; margin: 0 0 6px; }
+  .sub { color: #8fb3c4; font-size: 13px; margin: 0 0 28px; }
+  .box { border: 1px solid #1f3a4a; background: #0a1420; padding: 18px 18px 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8ff3ff; margin-bottom: 8px; }
+  input[type=password], textarea { width: 100%; padding: 10px 12px; background: #03080f; color: #fff; border: 1px solid #27485a; font: 14px "JetBrains Mono", Menlo, Consolas, monospace; }
+  textarea { height: 150px; resize: vertical; font-size: 12px; }
+  .hint { font-size: 12px; color: #7f9aa8; margin-top: 6px; }
+  .meter { height: 4px; background: #13222d; margin-top: 8px; } .meter i { display: block; height: 100%; width: 0; background: #ff6b8a; transition: width .2s, background .2s; }
+  button { width: 100%; padding: 13px; border: 0; background: #8ff3ff; color: #05070d; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: progress; }
+  #out { margin-top: 14px; font-size: 13px; min-height: 20px; }
+  .ok { color: #8ff3a8; } .err { color: #ff8fa8; }
+  ol { padding-left: 20px; color: #b8d0db; font-size: 13px; }
+  code { color: #8ff3ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HOME 잠금 파일 만들기</h1>
+  <p class="sub">모든 작업은 이 브라우저 안에서만 일어나요. 사진과 비밀번호는 어디로도 전송되지 않아요.</p>
+
+  <div class="box">
+    <label for="img">1. 집 사진</label>
+    <input id="img" type="file" accept="image/webp,image/jpeg,image/png">
+    <div class="hint">받으신 <code>home-2880.webp</code>를 고르세요.</div>
+  </div>
+
+  <div class="box">
+    <label for="content">2. 홀로그램 메뉴 내용 (원하면 고치세요)</label>
+    <textarea id="content" spellcheck="false">{
+  "about": "Jeonghun Seo. Studying how a computer works, from the physics of a transistor up to the models that run on it.",
+  "now": "Writing a 172-part series, from quantum mechanics to deep learning. One layer at a time.",
+  "notes": "Nothing here yet. Soon.",
+  "contact": "GitHub &nbsp;<a href=\"https://github.com/Usernamespace301\" target=\"_blank\" rel=\"noopener\">@Usernamespace301</a>"
+}</textarea>
+    <div class="hint">이 내용도 함께 암호화돼요.</div>
+  </div>
+
+  <div class="box">
+    <label for="pw">3. 비밀번호</label>
+    <input id="pw" type="password" autocomplete="new-password" placeholder="16자 이상 또는 단어 4~5개">
+    <div class="meter"><i id="bar"></i></div>
+    <div class="hint" id="strength">서로 상관없는 단어 4~5개를 잇거나, 무작위 16자 이상을 추천해요.</div>
+    <input id="pw2" type="password" autocomplete="new-password" placeholder="한 번 더" style="margin-top:10px">
+  </div>
+
+  <button id="go">잠금 파일 만들기</button>
+  <div id="out"></div>
+
+  <div class="box" style="margin-top:22px">
+    <label>다음 단계</label>
+    <ol>
+      <li><code>home.enc</code> 파일이 다운로드돼요.</li>
+      <li>GitHub 저장소 첫 화면에서 <b>Add file → Upload files</b>를 누르고, 그 파일을 끌어다 놓은 뒤 <b>Commit changes</b>를 누르세요.</li>
+      <li>1~2분 뒤 사이트에서 HOME을 누르고 비밀번호를 넣으면 열려요.</li>
+    </ol>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function score(pw){
+  let pool = 0; if (/[a-z]/.test(pw)) pool += 26; if (/[A-Z]/.test(pw)) pool += 26; if (/[0-9]/.test(pw)) pool += 10; if (/[^a-zA-Z0-9]/.test(pw)) pool += 33; if (/[^\x00-\x7f]/.test(pw)) pool += 1000;
+  return pw.length * Math.log2(Math.max(pool, 1));   // rough entropy in bits
+}
+$("pw").addEventListener("input", () => {
+  const b = score($("pw").value), w = Math.min(100, b / 90 * 100);
+  $("bar").style.width = w + "%"; $("bar").style.background = b >= 75 ? "#8ff3a8" : b >= 55 ? "#ffd36b" : "#ff6b8a";
+  $("strength").textContent = b >= 75 ? "강함" : b >= 55 ? "보통 (조금 더 길게 하면 좋아요)" : "약함 (더 길게 해 주세요)";
+});
+$("go").addEventListener("click", async () => {
+  const out = $("out"); out.className = ""; out.textContent = "";
+  const file = $("img").files[0], pw = $("pw").value;
+  if (!file) { out.className = "err"; out.textContent = "집 사진을 골라 주세요."; return; }
+  let content; try { content = JSON.parse($("content").value); } catch { out.className = "err"; out.textContent = "메뉴 내용의 형식이 깨졌어요. 따옴표와 쉼표를 확인해 주세요."; return; }
+  if (pw.length < 12) { out.className = "err"; out.textContent = "비밀번호가 너무 짧아요. 12자 이상으로 해 주세요."; return; }
+  if (pw !== $("pw2").value) { out.className = "err"; out.textContent = "두 비밀번호가 달라요."; return; }
+  $("go").disabled = true; out.textContent = "암호화하는 중...";
+  try {
+    const img = new Uint8Array(await file.arrayBuffer());
+    const meta = new TextEncoder().encode(JSON.stringify({ type: file.type || "image/webp", content }));
+    const plain = new Uint8Array(4 + meta.length + img.length);
+    new DataView(plain.buffer).setUint32(0, meta.length); plain.set(meta, 4); plain.set(img, 4 + meta.length);
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 600000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain));
+    const blob = new Blob([salt, iv, ct], { type: "application/octet-stream" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "home.enc"; a.click();
+    out.className = "ok"; out.textContent = "완료! home.enc가 다운로드됐어요. 아래 다음 단계를 따라 주세요.";
+    $("pw").value = $("pw2").value = "";
+  } catch (e) { out.className = "err"; out.textContent = "실패했어요: " + e.message; }
+  finally { $("go").disabled = false; }
+});
+</script>
+</body>
+</html>
