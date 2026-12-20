@@ -51,7 +51,7 @@
 #loader { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 10px; letter-spacing: .4em; color: rgba(235,242,250,.55); text-align: center; }
 #loader b { display: block; font-weight: 300; font-size: 28px; letter-spacing: .12em; color: rgba(235,242,250,.85); margin-top: 10px; }
 /* without WebGL: a still photo */
-body.nogl #stage { background: #05070d url("../img/office-1600.webp") 50% 50% / cover no-repeat; }
+body.nogl #stage { background: #05070d url("../img/office.webp") 50% 50% / cover no-repeat; }
 body.nogl #gl, body.nogl #fx, body.nogl #mon { display: none; }
 
 /* office greeting */
@@ -59,3 +59,22 @@ body.nogl #gl, body.nogl #fx, body.nogl #mon { display: none; }
   font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: clamp(20px, 3.2vw, 46px); letter-spacing: .08em;
   color: rgba(38,34,30,.85); text-shadow: 0 1px 0 rgba(255,255,255,.6); opacity: 0; transition: opacity .3s ease, transform .3s ease; }
 #welcome.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* the way to the lab (office) and back (lab) */
+.mk { all: unset; position: absolute; z-index: 11; cursor: pointer; display: flex; align-items: center; gap: 10px; transform: translate(-7px, -50%); opacity: 0; pointer-events: none; transition: opacity .6s; }
+.mk.on { opacity: 1; pointer-events: auto; }
+.mk i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(40,36,32,.8); position: relative; flex: none; }
+.mk i::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgba(40,36,32,.7); animation: ping 2.2s ease-out infinite; }
+.mk i::before { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(40,36,32,.9); }
+@keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
+.mk span { font-size: 10px; letter-spacing: .32em; text-transform: uppercase; color: rgba(40,36,32,.85); }
+.mk:hover span, .mk:focus-visible span { color: #000; }
+.mk:hover i, .mk:focus-visible i { background: rgba(40,36,32,.12); }
+#back { all: unset; position: absolute; left: 26px; top: 54px; z-index: 12; cursor: pointer; font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+  color: rgba(30,40,55,.85); padding: 8px 14px 8px 12px; border: 1px solid rgba(30,40,55,.3); background: rgba(255,255,255,.35);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .5s, border-color .2s, background .2s; }
+#back span { display: inline-block; margin-right: 8px; transition: transform .2s; letter-spacing: 0; }
+#back.on { opacity: 1; pointer-events: auto; }
+#back:hover, #back:focus-visible { border-color: rgba(20,110,220,.8); background: rgba(255,255,255,.6); }
+#back:hover span { transform: translateX(-3px); }
+@media (max-width: 640px) { #back { left: 16px; top: 44px; font-size: 10px; } }
