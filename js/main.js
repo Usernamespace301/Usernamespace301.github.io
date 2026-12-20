@@ -2,7 +2,7 @@
 "use strict";
 // ---------- the office (positions in image uv, 0..1) ----------
 const OFFICE = { src: "office", cx: 0.50,
-  screens: { scrT: [0.39, 0.205, 0.61, 0.338], scrC: [0.39, 0.346, 0.61, 0.512], scrL: [0.245, 0.346, 0.383, 0.512], scrR: [0.617, 0.346, 0.755, 0.512] },
+  screens: { scrT: [0.39, 0.245, 0.61, 0.378], scrC: [0.39, 0.386, 0.61, 0.552], scrL: [0.245, 0.386, 0.383, 0.552], scrR: [0.617, 0.386, 0.755, 0.552] },
   // holographic keyboard lying on the desk: back-left, back-right, front-right, front-left
   keyboard: [[0.408, 0.603], [0.592, 0.603], [0.606, 0.652], [0.394, 0.652]] };
 const FOCUS = [0.50, 0.45];      // the intro camera glides in toward the desk
@@ -171,30 +171,46 @@ function drawKeyboard(v, time, alpha){
   };
   const quad = (a0, b0, a1, b1) => { const p = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)]; fx.beginPath(); fx.moveTo(...p[0]); for (let i = 1; i < 4; i++) fx.lineTo(...p[i]); fx.closePath(); };
   fx.save(); fx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  // light the desk under it
-  const [cx, cy] = P(0.5, 0.5), R = Math.hypot(Q[2][0] - Q[3][0], Q[2][1] - Q[3][1]) * 0.75;
-  fx.globalCompositeOperation = "multiply";
-  const sh = fx.createRadialGradient(cx, cy, 0, cx, cy, R); sh.addColorStop(0, `rgba(150,200,225,${0.35 * alpha})`); sh.addColorStop(1, "rgba(150,200,225,0)");
-  fx.save(); fx.translate(cx, cy); fx.scale(1, 0.22); fx.translate(-cx, -cy); fx.fillStyle = sh; fx.fillRect(cx - R, cy - R, R * 2, R * 2); fx.restore();
-  fx.globalCompositeOperation = "source-over";
   const flick = Math.random() < 0.006 ? 0.7 : 1, A = alpha * flick;
-  quad(0, 0, 1, 1); fx.fillStyle = `rgba(40,150,200,${0.10 * A})`; fx.fill();
-  fx.lineWidth = 1.2; fx.strokeStyle = `rgba(30,150,210,${0.85 * A})`; fx.stroke();
+  // projector bar on the back edge of the desk, and its beam up to the screens
+  PAN = pan();
+  const E0 = toScreen(0.40, 0.594, v.f, v.s), E1 = toScreen(0.60, 0.594, v.f, v.s);
+  const B0 = toScreen(0.25, 0.552, v.f, v.s), B1 = toScreen(0.75, 0.552, v.f, v.s);
+  const beam = fx.createLinearGradient(0, E0[1], 0, B0[1]);
+  beam.addColorStop(0, `rgba(80,190,255,${0.32 * A})`); beam.addColorStop(1, `rgba(80,190,255,${0.04 * A})`);
+  fx.fillStyle = beam; fx.beginPath(); fx.moveTo(...E0); fx.lineTo(...E1); fx.lineTo(...B1); fx.lineTo(...B0); fx.closePath(); fx.fill();
+  fx.shadowColor = `rgba(60,180,255,${A})`; fx.shadowBlur = 12;
+  fx.strokeStyle = `rgba(200,245,255,${0.95 * A})`; fx.lineWidth = 2; fx.beginPath(); fx.moveTo(...E0); fx.lineTo(...E1); fx.stroke();
+  // soft blue light pooled on the desk under the keyboard
+  const [cx, cy] = P(0.5, 0.5), R = Math.hypot(Q[2][0] - Q[3][0], Q[2][1] - Q[3][1]) * 0.8;
+  fx.shadowBlur = 0;
+  const pool = fx.createRadialGradient(cx, cy, 0, cx, cy, R); pool.addColorStop(0, `rgba(60,170,255,${0.30 * A})`); pool.addColorStop(1, "rgba(60,170,255,0)");
+  fx.save(); fx.translate(cx, cy); fx.scale(1, 0.26); fx.translate(-cx, -cy); fx.fillStyle = pool; fx.fillRect(cx - R, cy - R, R * 2, R * 2); fx.restore();
+  // glass plate
+  quad(0, 0, 1, 1);
+  const pg = fx.createLinearGradient(0, Q[0][1], 0, Q[3][1]);
+  pg.addColorStop(0, `rgba(20,100,210,${0.34 * A})`); pg.addColorStop(1, `rgba(40,150,240,${0.48 * A})`);
+  fx.fillStyle = pg; fx.fill();
+  fx.shadowColor = `rgba(60,180,255,${A})`; fx.shadowBlur = 10; fx.lineWidth = 1.4; fx.strokeStyle = `rgba(170,240,255,${0.95 * A})`; fx.stroke();
   // typing: a few keys light up and fade
   if (Math.random() < 0.09) keyHit.push([Math.floor(Math.random() * 5), Math.random(), time]);
   keyHit = keyHit.filter(k => time - k[2] < 0.5);
-  const pad = 0.025, padB = 0.07, gap = 0.006, gapB = 0.03, rh = (1 - 2 * padB - gapB * 4) / 5;
+  const pad = 0.03, padB = 0.09, gap = 0.007, gapB = 0.035, rh = (1 - 2 * padB - gapB * 4) / 5;
+  const keys = [], lit = [];
   KROWS.forEach((row, r) => {
     const tot = row.reduce((x, y) => x + y, 0), kw = (1 - 2 * pad - gap * (row.length - 1)) / tot;
     let a = pad; const b0 = padB + r * (rh + gapB);
     row.forEach(w => {
-      const a1 = a + w * kw, hit = keyHit.find(k => k[0] === r && k[1] >= a && k[1] < a1), h = hit ? 1 - (time - hit[2]) / 0.5 : 0;
-      quad(a, b0, a1, b0 + rh);
-      fx.fillStyle = `rgba(${60 + 120 * h},${170 + 60 * h},230,${(0.18 + 0.5 * h) * A})`; fx.fill();
-      fx.lineWidth = 0.8; fx.strokeStyle = `rgba(25,140,205,${(0.7 + 0.3 * h) * A})`; fx.stroke();
+      const a1 = a + w * kw, hit = keyHit.find(k => k[0] === r && k[1] >= a && k[1] < a1);
+      keys.push([a, b0, a1, b0 + rh]); if (hit) lit.push([a, b0, a1, b0 + rh, 1 - (time - hit[2]) / 0.5]);
       a = a1 + gap;
     });
   });
+  fx.beginPath();
+  for (const [a0, b0, a1, b1] of keys) { const p = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)]; fx.moveTo(...p[0]); for (let i = 1; i < 4; i++) fx.lineTo(...p[i]); fx.closePath(); }
+  fx.shadowBlur = 0; fx.fillStyle = `rgba(110,210,255,${0.22 * A})`; fx.fill();
+  fx.shadowColor = `rgba(70,190,255,${0.9 * A})`; fx.shadowBlur = 5; fx.lineWidth = 0.9; fx.strokeStyle = `rgba(185,245,255,${0.9 * A})`; fx.stroke();
+  for (const [a0, b0, a1, b1, h] of lit) { quad(a0, b0, a1, b1); fx.shadowBlur = 10; fx.fillStyle = `rgba(210,250,255,${0.85 * h * A})`; fx.fill(); }
   fx.restore();
 }
 function placeOffice(c, time){
