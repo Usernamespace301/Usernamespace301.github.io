@@ -2,11 +2,10 @@
 
 Personal website: <https://usernamespace301.github.io>
 
-A night walk in four scenes: a hillside road, the city, an office, and home.
-Scroll, swipe, or click to move between them.
+One scene: an office at night, with glass screens on the desk.
 
 - Plain HTML, CSS and JavaScript. No build step.
-- WebGL for the camera flights between scenes, film grain and light effects.
-- Scene images were generated with an image model from prompts written for this site, then color graded.
+- WebGL for the camera, film grain and light effects.
+- The scene image was generated with an image model from prompts written for this site, then color graded.
 
 Created by Jeonghun Seo & Claude
