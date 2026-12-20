@@ -2,7 +2,7 @@
 
 Personal website: <https://usernamespace301.github.io>
 
-One scene: an office at night, with glass screens on the desk.
+One scene: a white office with glass screens and a holographic keyboard.
 
 - Plain HTML, CSS and JavaScript. No build step.
 - WebGL for the camera, film grain and light effects.

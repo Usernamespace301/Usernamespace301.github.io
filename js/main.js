@@ -2,9 +2,10 @@
 "use strict";
 // ---------- the office (positions in image uv, 0..1) ----------
 const OFFICE = { src: "office", cx: 0.50,
-  screens: { scrT: [0.39, 0.259, 0.61, 0.392], scrC: [0.39, 0.40, 0.61, 0.566], scrL: [0.245, 0.40, 0.383, 0.566], scrR: [0.617, 0.40, 0.755, 0.566] },
-  plate: [0.681, 0.664, 0.729, 0.690] };
-const FOCUS = [0.50, 0.42];      // the intro camera glides in toward the desk
+  screens: { scrT: [0.39, 0.205, 0.61, 0.338], scrC: [0.39, 0.346, 0.61, 0.512], scrL: [0.245, 0.346, 0.383, 0.512], scrR: [0.617, 0.346, 0.755, 0.512] },
+  // holographic keyboard lying on the desk: back-left, back-right, front-right, front-left
+  keyboard: [[0.408, 0.603], [0.592, 0.603], [0.606, 0.652], [0.394, 0.652]] };
+const FOCUS = [0.50, 0.45];      // the intro camera glides in toward the desk
 
 const GLOPT = { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: location.hash === "#test" };
 const glc = document.getElementById("gl"), gl = glc.getContext("webgl2", GLOPT) || glc.getContext("webgl", GLOPT);
@@ -12,7 +13,7 @@ if (!gl) { document.body.classList.add("nogl"); document.getElementById("cover")
 const GL2 = typeof WebGL2RenderingContext !== "undefined" && gl instanceof WebGL2RenderingContext;
 const fxc = document.getElementById("fx"), fx = fxc.getContext("2d");
 const stage = document.getElementById("stage");
-const mon = document.getElementById("mon"), plate = document.getElementById("plate"), credit = document.getElementById("credit");
+const mon = document.getElementById("mon"), credit = document.getElementById("credit");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let W = 0, H = 0, DPR = 1;
 const IMG_AR = 1672 / 941;
@@ -114,8 +115,8 @@ stage.addEventListener("pointermove", e => { mx = e.clientX / W - 0.5; my = e.cl
 addEventListener("wheel", e => e.preventDefault(), { passive: false });
 
 // ---------- ambient light, flying cars ----------
-const GLOWS = [ [0.864, 0.49, 0.035, "255,200,130", "steady"], [0.5, 0.39, 0.16, "120,220,255", "slow"] ];
-const CARS = [ { p: [[0.80,0.20],[0.42,0.24]], c: "180,220,255", sp: 0.028, o: 0.6 } ];
+const GLOWS = [ [0.905, 0.35, 0.04, "255,205,140", "steady"] ];
+const CARS = [];
 function glowAt(x, y, R, rgb, a){
   const g = fx.createRadialGradient(x, y, 0, x, y, R);
   g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
@@ -155,8 +156,47 @@ const LAYERS = ["Physics","Devices","Circuits","Power","Digital","Architecture",
 const stackEl = document.getElementById("stack"); stackEl.innerHTML = LAYERS.map(l => "<li>" + l + "</li>").join("");
 const wave = document.getElementById("wave"), wctx = wave.getContext("2d");
 document.getElementById("date").textContent = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+let kbA = 0, keyHit = [];
 let officeShown = false, monShown = false, arriveAt = 0, welcomeT = 0;
 const welcome = document.getElementById("welcome");
+// ---------- holographic keyboard, drawn in perspective on the desk ----------
+const KROWS = [[1,1,1,1,1,1,1,1,1,1,1,1,1,2], [1.5,1,1,1,1,1,1,1,1,1,1,1,1,1.5], [1.8,1,1,1,1,1,1,1,1,1,1,1,2.2], [2.3,1,1,1,1,1,1,1,1,1,1,2.7], [1.5,1.2,1.2,6.2,1.2,1.2,1.5]];
+function drawKeyboard(v, time, alpha){
+  PAN = pan();
+  const Q = OFFICE.keyboard.map(([u, w]) => toScreen(u, w, v.f, v.s));
+  const P = (a, b) => {           // a: 0..1 left->right, b: 0..1 back->front
+    const tx = Q[0][0] + (Q[1][0] - Q[0][0]) * a, ty = Q[0][1] + (Q[1][1] - Q[0][1]) * a;
+    const bx = Q[3][0] + (Q[2][0] - Q[3][0]) * a, by = Q[3][1] + (Q[2][1] - Q[3][1]) * a;
+    return [tx + (bx - tx) * b, ty + (by - ty) * b];
+  };
+  const quad = (a0, b0, a1, b1) => { const p = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)]; fx.beginPath(); fx.moveTo(...p[0]); for (let i = 1; i < 4; i++) fx.lineTo(...p[i]); fx.closePath(); };
+  fx.save(); fx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  // light the desk under it
+  const [cx, cy] = P(0.5, 0.5), R = Math.hypot(Q[2][0] - Q[3][0], Q[2][1] - Q[3][1]) * 0.75;
+  fx.globalCompositeOperation = "multiply";
+  const sh = fx.createRadialGradient(cx, cy, 0, cx, cy, R); sh.addColorStop(0, `rgba(150,200,225,${0.35 * alpha})`); sh.addColorStop(1, "rgba(150,200,225,0)");
+  fx.save(); fx.translate(cx, cy); fx.scale(1, 0.22); fx.translate(-cx, -cy); fx.fillStyle = sh; fx.fillRect(cx - R, cy - R, R * 2, R * 2); fx.restore();
+  fx.globalCompositeOperation = "source-over";
+  const flick = Math.random() < 0.006 ? 0.7 : 1, A = alpha * flick;
+  quad(0, 0, 1, 1); fx.fillStyle = `rgba(40,150,200,${0.10 * A})`; fx.fill();
+  fx.lineWidth = 1.2; fx.strokeStyle = `rgba(30,150,210,${0.85 * A})`; fx.stroke();
+  // typing: a few keys light up and fade
+  if (Math.random() < 0.09) keyHit.push([Math.floor(Math.random() * 5), Math.random(), time]);
+  keyHit = keyHit.filter(k => time - k[2] < 0.5);
+  const pad = 0.025, padB = 0.07, gap = 0.006, gapB = 0.03, rh = (1 - 2 * padB - gapB * 4) / 5;
+  KROWS.forEach((row, r) => {
+    const tot = row.reduce((x, y) => x + y, 0), kw = (1 - 2 * pad - gap * (row.length - 1)) / tot;
+    let a = pad; const b0 = padB + r * (rh + gapB);
+    row.forEach(w => {
+      const a1 = a + w * kw, hit = keyHit.find(k => k[0] === r && k[1] >= a && k[1] < a1), h = hit ? 1 - (time - hit[2]) / 0.5 : 0;
+      quad(a, b0, a1, b0 + rh);
+      fx.fillStyle = `rgba(${60 + 120 * h},${170 + 60 * h},230,${(0.18 + 0.5 * h) * A})`; fx.fill();
+      fx.lineWidth = 0.8; fx.strokeStyle = `rgba(25,140,205,${(0.7 + 0.3 * h) * A})`; fx.stroke();
+      a = a1 + gap;
+    });
+  });
+  fx.restore();
+}
 function placeOffice(c, time){
   const v = c;
   PAN = pan();
@@ -187,11 +227,9 @@ function placeOffice(c, time){
   mon.style.opacity = monReady ? 1 : 0;
   mon.classList.toggle("on", monReady);
   if (monReady && !monShown) { monShown = true; for (const k in scr) { const e = scr[k]; e.classList.remove("flick"); void e.offsetWidth; e.style.animationDelay = (Math.random() * 0.3) + "s"; e.classList.add("flick"); } }
-  // nameplate
-  const P = OFFICE.plate, [px0, py0] = toScreen(P[0], P[1], v.f, v.s), [px1, py1] = toScreen(P[2], P[3], v.f, v.s);
-  plate.style.left = px0 + "px"; plate.style.top = py0 + "px"; plate.style.width = (px1 - px0) + "px"; plate.style.height = (py1 - py0) + "px";
-  plate.style.fontSize = Math.max(4, (py1 - py0) * 0.3) + "px"; plate.style.letterSpacing = Math.max(0.5, (px1 - px0) * 0.012) + "px";
-  plate.style.opacity = 1;
+  // keyboard fades in with the screens
+  kbA += ((monReady ? 1 : 0) - kbA) * 0.12;
+  if (kbA > 0.01) drawKeyboard(v, time, kbA);
   if (settled) {
     const li = stackEl.children, n = li.length, k = Math.floor(time / 1.6) % n;
     for (let i = 0; i < n; i++) { const d = ((i - k) % n + n) % n; const rel = d > n / 2 ? d - n : d; li[i].classList.toggle("on", rel === 0); li[i].style.display = Math.abs(rel) <= 2 ? "" : "none"; li[i].style.order = rel; li[i].style.opacity = 1 - Math.abs(rel) * 0.3; }

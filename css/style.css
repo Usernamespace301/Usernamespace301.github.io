@@ -9,8 +9,8 @@
   #cover.gone { opacity: 0; }
 
   .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
-  #name { position: absolute; left: 28px; top: 24px; z-index: 10; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: rgba(235,242,250,.78); }
-  #credit { position: absolute; right: 28px; bottom: 22px; z-index: 10; font-size: 10px; letter-spacing: .14em; color: rgba(235,242,250,.38); transition: opacity .8s; opacity: 0; }
+  #name { position: absolute; left: 28px; top: 24px; z-index: 10; font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: rgba(40,36,32,.72); }
+  #credit { position: absolute; right: 28px; bottom: 22px; z-index: 10; font-size: 10px; letter-spacing: .14em; color: rgba(40,36,32,.45); transition: opacity .8s; opacity: 0; }
 
   .flick { animation: flick .9s steps(1) 1; }
   @keyframes flick { 0% { opacity: 0; } 8% { opacity: .7; } 12% { opacity: .1; } 20% { opacity: .9; } 26% { opacity: .3; } 34%,100% { opacity: 1; } }
@@ -19,10 +19,10 @@
     #mon { position: absolute; inset: 0; z-index: 9; pointer-events: none; opacity: 0; }
   #mon.on .scr { pointer-events: auto; }
   .scr { position: absolute; color: rgba(225,248,255,.92); overflow: hidden;
-    background: linear-gradient(160deg, rgba(170,235,255,.16), rgba(120,210,255,.05) 55%, rgba(170,235,255,.10)), rgba(6,18,32,.42);
+    background: linear-gradient(160deg, rgba(170,235,255,.16), rgba(120,210,255,.05) 55%, rgba(170,235,255,.10)), rgba(8,20,32,.66);
     border: 1px solid rgba(170,240,255,.75); border-radius: 2px;
     box-shadow: 0 0 18px rgba(120,220,255,.35), inset 0 0 22px rgba(120,220,255,.14);
-    backdrop-filter: blur(1px) brightness(1.08); -webkit-backdrop-filter: blur(1px) brightness(1.08); }
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
   .scr::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.10) 45%, transparent 60%); pointer-events: none; }
   .scr .in { position: absolute; inset: 9% 8%; display: flex; flex-direction: column; gap: .55em; font-size: var(--u, 10px); line-height: 1.35; }
   .scr .lbl { font-size: .72em; letter-spacing: .32em; color: rgba(160,240,255,.85); }
@@ -37,9 +37,6 @@
   .scr ol li.on { color: #fff; text-shadow: 0 0 6px rgba(140,235,255,.9); }
   .scr ol li.on::before { content: "▸ "; color: #9ff3ff; }
   #wave { position: static; width: 100%; height: 28%; flex: none; display: block; }
-  #plate { position: absolute; z-index: 8; pointer-events: none; opacity: 0; display: flex; align-items: center; justify-content: center;
-    font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 500; letter-spacing: .28em; color: rgba(60,62,66,.78);
-    text-shadow: 0 1px 0 rgba(255,255,255,.35); white-space: nowrap; }
 
 /* loader */
 #cover { display: flex; align-items: center; justify-content: center; }
@@ -47,10 +44,10 @@
 #loader b { display: block; font-weight: 300; font-size: 28px; letter-spacing: .12em; color: rgba(235,242,250,.85); margin-top: 10px; }
 /* without WebGL: a still photo */
 body.nogl #stage { background: #05070d url("../img/office-1600.webp") 50% 50% / cover no-repeat; }
-body.nogl #gl, body.nogl #fx, body.nogl #mon, body.nogl #plate { display: none; }
+body.nogl #gl, body.nogl #fx, body.nogl #mon { display: none; }
 
 /* office greeting */
 #welcome { position: absolute; left: 50%; top: 13%; transform: translate(-50%, 6px); z-index: 12; pointer-events: none; white-space: nowrap;
   font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-weight: 300; font-size: clamp(20px, 3.2vw, 46px); letter-spacing: .08em;
-  color: #fff; text-shadow: 0 0 18px rgba(140,230,255,.75), 0 2px 12px rgba(0,0,0,.35); opacity: 0; transition: opacity .3s ease, transform .3s ease; }
+  color: rgba(38,34,30,.85); text-shadow: 0 1px 0 rgba(255,255,255,.6); opacity: 0; transition: opacity .3s ease, transform .3s ease; }
 #welcome.on { opacity: 1; transform: translate(-50%, 0); }
