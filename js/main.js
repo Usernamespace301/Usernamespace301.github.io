@@ -154,7 +154,120 @@ function drawFX(c, time){
 const scr = {}; ["scrT","scrC","scrL","scrR"].forEach(k => scr[k] = document.getElementById(k));
 const LAYERS = ["Physics","Devices","Circuits","Power","Digital","Architecture","OS","Networks","Security","Algorithms","Deep learning","Robotics","BCI","Quantum"];
 const stackEl = document.getElementById("stack"); stackEl.innerHTML = LAYERS.map(l => "<li>" + l + "</li>").join("");
-const wave = document.getElementById("wave"), wctx = wave.getContext("2d");
+// every screen is drawn in code: frame, light, grid and live instruments on a canvas behind its text
+const hud = {};
+for (const k in scr) { const c = document.createElement("canvas"); c.className = "hud"; scr[k].prepend(c); hud[k] = { c, x: c.getContext("2d") }; }
+const CY = "150,235,255";
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function panelPath(g, w, h, u){
+  const c = u * 1.5, s = u * 0.45, o = 1.5;
+  g.beginPath(); g.moveTo(o + c, o); g.lineTo(w - o - s, o); g.lineTo(w - o, o + s); g.lineTo(w - o, h - o - c); g.lineTo(w - o - c, h - o);
+  g.lineTo(o + s, h - o); g.lineTo(o, h - o - s); g.lineTo(o, o + c); g.closePath();
+}
+function hudFrame(g, w, h, u, t, tag){
+  panelPath(g, w, h, u);
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "rgba(6,34,92,.80)"); bg.addColorStop(0.6, "rgba(8,58,140,.72)"); bg.addColorStop(1, "rgba(14,100,200,.66)");
+  g.fillStyle = bg; g.fill();
+  g.save(); g.clip();
+  const gl = g.createRadialGradient(w / 2, h * 1.15, 0, w / 2, h * 1.15, h * 1.2);
+  gl.addColorStop(0, "rgba(80,200,255,.45)"); gl.addColorStop(1, "rgba(80,200,255,0)"); g.fillStyle = gl; g.fillRect(0, 0, w, h);
+  g.strokeStyle = `rgba(${CY},.07)`; g.lineWidth = 1; g.beginPath();
+  for (let x = u * 1.2; x < w; x += u * 1.2) { g.moveTo(x, 0); g.lineTo(x, h); }
+  for (let y = u * 1.2; y < h; y += u * 1.2) { g.moveTo(0, y); g.lineTo(w, y); }
+  g.stroke();
+  const sy = ((t * 0.12) % 1.4 - 0.2) * h, sg = g.createLinearGradient(0, sy - u * 3, 0, sy);
+  sg.addColorStop(0, "rgba(160,240,255,0)"); sg.addColorStop(1, "rgba(160,240,255,.16)"); g.fillStyle = sg; g.fillRect(0, sy - u * 3, w, u * 3);
+  g.fillStyle = "rgba(255,255,255,.035)"; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1);
+  g.restore();
+  // edges
+  g.shadowColor = `rgba(${CY},.9)`; g.shadowBlur = u * 0.5;
+  panelPath(g, w, h, u); g.strokeStyle = `rgba(${CY},.95)`; g.lineWidth = 1.2; g.stroke();
+  g.shadowBlur = 0;
+  g.save(); g.translate(u * 0.45, u * 0.45); panelPath(g, w - u * 0.9, h - u * 0.9, u * 0.8); g.restore();
+  g.strokeStyle = `rgba(${CY},.22)`; g.lineWidth = 1; g.stroke();
+  // accents: heavy chamfer strokes, status blocks, ticks, tag
+  g.shadowBlur = u * 0.4; g.strokeStyle = `rgba(200,250,255,1)`; g.lineWidth = Math.max(2, u * 0.18);
+  g.beginPath(); g.moveTo(1.5, u * 3.2); g.lineTo(1.5, 1.5 + u * 1.5); g.lineTo(1.5 + u * 1.5, 1.5); g.lineTo(u * 4.5, 1.5); g.stroke();
+  g.beginPath(); g.moveTo(w - 1.5, h - u * 3.2); g.lineTo(w - 1.5, h - 1.5 - u * 1.5); g.lineTo(w - 1.5 - u * 1.5, h - 1.5); g.lineTo(w - u * 4.5, h - 1.5); g.stroke();
+  g.shadowBlur = 0;
+  for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${CY},${i === Math.floor(t * 2) % 4 ? 0.95 : 0.35})`; g.fillRect(w - u * (1.4 + i * 0.75), u * 0.75, u * 0.5, u * 0.28); }
+  g.fillStyle = `rgba(${CY},.55)`;
+  for (let x = u * 2; x < w * 0.45; x += u * 0.45) g.fillRect(x, h - u * 0.75, 1, (Math.round(x / u / 0.45) % 5 ? 0.22 : 0.45) * u);
+  g.font = `${Math.max(6, u * 0.48)}px "JetBrains Mono", Consolas, monospace`; g.fillStyle = `rgba(${CY},.6)`; g.textAlign = "right";
+  g.fillText(tag, w - u * 2.2, h - u * 0.55); g.textAlign = "left";
+}
+function glow(g, u, a){ g.shadowColor = `rgba(${CY},${a == null ? 0.9 : a})`; g.shadowBlur = u * 0.45; }
+// rotating wireframe globe with a ring and orbiting nodes
+function globe(g, cx, cy, r, t, u){
+  const ay = t * 0.45, ax = 0.42, P = (x, y, z) => { const x1 = x * Math.cos(ay) + z * Math.sin(ay), z1 = -x * Math.sin(ay) + z * Math.cos(ay); const y1 = y * Math.cos(ax) - z1 * Math.sin(ax), z2 = y * Math.sin(ax) + z1 * Math.cos(ax); return [cx + x1 * r, cy + y1 * r, z2]; };
+  const seg = (pts) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], z = (a[2] + b[2]) / 2; g.strokeStyle = `rgba(${CY},${0.18 + 0.6 * (z + 1) / 2})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } };
+  g.lineWidth = 1; glow(g, u, 0.6);
+  for (let la = -60; la <= 60; la += 30) { const L = la * Math.PI / 180, pts = []; for (let lo = 0; lo <= 360; lo += 12) { const O = lo * Math.PI / 180; pts.push(P(Math.cos(L) * Math.cos(O), Math.sin(L), Math.cos(L) * Math.sin(O))); } seg(pts); }
+  for (let lo = 0; lo < 180; lo += 30) { const O = lo * Math.PI / 180, pts = []; for (let la = 0; la <= 360; la += 12) { const L = la * Math.PI / 180; pts.push(P(Math.cos(L) * Math.cos(O), Math.sin(L), Math.cos(L) * Math.sin(O))); } seg(pts); }
+  for (let i = 0; i < 26; i++) { const th = rnd(i) * 6.283, ph = Math.acos(2 * rnd(i + 50) - 1); const [x, y, z] = P(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)); if (z > -0.1) { g.fillStyle = `rgba(220,252,255,${0.5 + 0.5 * z})`; g.fillRect(x - 1, y - 1, 2.2, 2.2); } }
+  // ring
+  const ring = []; for (let i = 0; i <= 64; i++) { const a = i / 64 * 6.283; ring.push([cx + Math.cos(a) * r * 1.35, cy + Math.sin(a) * r * 0.32 + r * 0.05]); }
+  g.strokeStyle = `rgba(${CY},.75)`; g.beginPath(); ring.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+  const ra = t * 1.3; g.fillStyle = "#e8fdff"; g.beginPath(); g.arc(cx + Math.cos(ra) * r * 1.35, cy + Math.sin(ra) * r * 0.32 + r * 0.05, u * 0.22, 0, 7); g.fill();
+  // reticle
+  g.shadowBlur = 0; g.strokeStyle = `rgba(${CY},.35)`; g.setLineDash([u * 0.25, u * 0.35]); g.beginPath(); g.arc(cx, cy, r * 1.12, 0, 7); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = `rgba(${CY},.8)`; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + t * 0.2; g.beginPath(); g.arc(cx, cy, r * 1.22, a, a + 0.5); g.stroke(); }
+}
+// scrolling trace with heartbeat-like spikes
+function trace(g, x0, y0, w, h, t, u, speed, phase){
+  g.strokeStyle = `rgba(${CY},.15)`; g.lineWidth = 1; g.beginPath();
+  for (let i = 0; i <= 4; i++) { const y = y0 + h * i / 4; g.moveTo(x0, y); g.lineTo(x0 + w, y); } g.stroke();
+  const f = (p) => { const k = ((p % 1) + 1) % 1; let y = Math.sin(p * 18 + phase) * 0.04; if (k > 0.40 && k < 0.44) y -= (k - 0.40) / 0.02 * 0.18; if (k >= 0.44 && k < 0.48) y += -0.18 + (k - 0.44) / 0.04 * 1.0; if (k >= 0.48 && k < 0.52) y += 0.82 - (k - 0.48) / 0.04 * 1.3; if (k >= 0.52 && k < 0.56) y += -0.48 + (k - 0.52) / 0.04 * 0.48; if (k > 0.66 && k < 0.78) y -= Math.sin((k - 0.66) / 0.12 * Math.PI) * 0.16; return y; };
+  const head = (t * speed) % 1;
+  glow(g, u); g.lineWidth = Math.max(1.2, u * 0.12);
+  for (let i = 0; i < w; i += 1.5) {
+    const q = i / w, age = ((head - q) % 1 + 1) % 1; if (age > 0.85) continue;
+    const y = y0 + h / 2 - f(q * 2.2 + phase) * h * 0.55, y2 = y0 + h / 2 - f((q + 1.5 / w) * 2.2 + phase) * h * 0.55;
+    g.strokeStyle = `rgba(170,245,255,${(1 - age / 0.85) * 0.95})`; g.beginPath(); g.moveTo(x0 + i, y); g.lineTo(x0 + i + 1.5, y2); g.stroke();
+  }
+  const hy = y0 + h / 2 - f(head * 2.2 + phase) * h * 0.55; g.fillStyle = "#fff"; g.beginPath(); g.arc(x0 + head * w, hy, u * 0.2, 0, 7); g.fill(); g.shadowBlur = 0;
+}
+function drawHud(k, el, t){
+  const H = hud[k], w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+  const cw = Math.round(w * DPR), ch = Math.round(h * DPR);
+  if (H.c.width !== cw || H.c.height !== ch) { H.c.width = cw; H.c.height = ch; }
+  const g = H.x, u = parseFloat(el.style.getPropertyValue("--u")) || 10;
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = "round"; g.lineJoin = "round";
+  const font = (s) => g.font = `${Math.max(6, u * s)}px "JetBrains Mono", Consolas, monospace`;
+  if (k === "scrT") {
+    hudFrame(g, w, h, u, t, "SYS//00 MAIN");
+    globe(g, w * 0.80, h * 0.50, Math.min(h * 0.30, w * 0.11), t, u);
+    // loading segments under the title
+    const n = 24, sw = (w * 0.5) / n, on = Math.floor(t * 6) % (n + 8);
+    for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${CY},${i < on ? 0.85 : 0.18})`; g.fillRect(w * 0.07 + i * sw, h * 0.86, sw * 0.7, u * 0.28); }
+    font(0.48); g.fillStyle = `rgba(${CY},.7)`; g.fillText("NODE 0x2A  " + String(Math.floor(t * 10) % 1000).padStart(3, "0"), w * 0.63, h * 0.16);
+  } else if (k === "scrL") {
+    hudFrame(g, w, h, u, t, "SYS//01 STACK");
+    const n = 14, x0 = w * 0.62, bw = (w * 0.3) / n, base = h * 0.84, top = h * 0.2, cur = Math.floor(t / 1.6) % n;
+    glow(g, u, 0.7);
+    for (let i = 0; i < n; i++) { const v = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * (1.1 + rnd(i) * 1.5) + i)); const bh = (base - top) * v;
+      const gr = g.createLinearGradient(0, base - bh, 0, base); gr.addColorStop(0, i === cur ? "rgba(235,253,255,1)" : `rgba(${CY},.85)`); gr.addColorStop(1, `rgba(${CY},.15)`);
+      g.fillStyle = gr; g.fillRect(x0 + i * bw, base - bh, bw * 0.62, bh); }
+    g.shadowBlur = 0; g.strokeStyle = `rgba(${CY},.5)`; g.beginPath(); g.moveTo(x0 - u * 0.3, base + 1.5); g.lineTo(x0 + n * bw, base + 1.5); g.stroke();
+    font(0.45); g.fillStyle = `rgba(${CY},.7)`; g.fillText("L" + String(cur + 1).padStart(2, "0") + "/14", x0, top - u * 0.5);
+  } else if (k === "scrC") {
+    hudFrame(g, w, h, u, t, "SYS//02 WORK");
+    trace(g, w * 0.07, h * 0.86, w * 0.86, h * 0.07, t, u, 0.22, 0);
+    // progress rings beside each item
+    const items = el.querySelectorAll(".it"), er = el.getBoundingClientRect();
+    items.forEach((it, i) => { const r = it.getBoundingClientRect(), ry = (r.top + r.bottom) / 2 - er.top, rx = w * 0.88, rr = Math.min(r.height * 0.32, u * 0.9); const p = i === 0 ? 0.08 + 0.02 * Math.sin(t) : 0.0;
+      g.strokeStyle = `rgba(${CY},.25)`; g.lineWidth = Math.max(1.5, u * 0.16); g.beginPath(); g.arc(rx, ry, rr, 0, 7); g.stroke();
+      glow(g, u); g.strokeStyle = "rgba(220,252,255,1)"; g.beginPath(); g.arc(rx, ry, rr, -Math.PI / 2 + t * (i ? 0.8 : 0), -Math.PI / 2 + t * (i ? 0.8 : 0) + Math.max(0.35, p * 6.283)); g.stroke(); g.shadowBlur = 0; });
+  } else {
+    hudFrame(g, w, h, u, t, "SYS//03 LINK");
+    trace(g, w * 0.07, h * 0.52, w * 0.86, h * 0.26, t, u, 0.3, 1.3);
+    font(0.48); g.fillStyle = `rgba(${CY},.8)`;
+    const blink = Math.floor(t * 2) % 2;
+    g.fillText("LINK " + (blink ? "●" : "○") + " ONLINE", w * 0.07, h * 0.46);
+    g.textAlign = "right"; g.fillText((12 + Math.round(4 * Math.sin(t * 1.3))) + " ms", w * 0.93, h * 0.46); g.textAlign = "left";
+  }
+}
 document.getElementById("date").textContent = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
 let kbA = 0, keyHit = [];
 let officeShown = false, monShown = false, arriveAt = 0, welcomeT = 0;
@@ -249,14 +362,7 @@ function placeOffice(c, time){
   if (settled) {
     const li = stackEl.children, n = li.length, k = Math.floor(time / 1.6) % n;
     for (let i = 0; i < n; i++) { const d = ((i - k) % n + n) % n; const rel = d > n / 2 ? d - n : d; li[i].classList.toggle("on", rel === 0); li[i].style.display = Math.abs(rel) <= 2 ? "" : "none"; li[i].style.order = rel; li[i].style.opacity = 1 - Math.abs(rel) * 0.3; }
-    const W2 = wave.clientWidth * DPR, H2 = wave.clientHeight * DPR;
-    if (wave.width !== W2) { wave.width = W2; wave.height = H2; }
-    wctx.clearRect(0, 0, W2, H2); wctx.lineWidth = Math.max(1, DPR);
-    for (const [col, ph, amp] of [["rgba(160,240,255,.9)", 0, 0.32], ["rgba(255,140,230,.7)", 1.7, 0.2]]) {
-      wctx.strokeStyle = col; wctx.beginPath();
-      for (let x = 0; x <= W2; x += 2) { const t = x / W2 * 12 + time * 2 + ph; const y = H2 / 2 + Math.sin(t) * Math.sin(t * 0.37 + ph) * H2 * amp + Math.sin(t * 3.1) * H2 * 0.05; x ? wctx.lineTo(x, y) : wctx.moveTo(x, y); }
-      wctx.stroke();
-    }
+    for (const k in scr) drawHud(k, scr[k], time);
   }
 }
 
